@@ -14,7 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { FileText, User, Calendar, PenTool, Eye, CheckCircle, ArrowLeft, ArrowRight, Loader2, AlertCircle, CheckCircle2, Download, Copy, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { signDocument, type SignResult } from "@/app/actions/sign-document";
+import type { SignResult } from "@/app/actions/sign-document";
 import { SignaturePlacementCanvas, getDefaultBoxRatios } from "@/components/SignaturePlacementCanvas";
 import type { StampPlacement } from "@/lib/types";
 import { toast } from "sonner";
@@ -222,7 +222,11 @@ export default function CreateDocumentPage() {
       formData.append("showInitials", String(placement.showInitials));
       if (placement.qrInitials) formData.append("qrInitials", placement.qrInitials);
 
-      const res = await signDocument(formData);
+      const resp = await fetch("/api/documents/sign", {
+        method: "POST",
+        body: formData,
+      });
+      const res: SignResult = await resp.json();
 
       if (!res.success) {
         toast.error(res.error ?? "Gagal memproses dokumen.");
