@@ -26,6 +26,7 @@ CREATE TABLE documents (
     signing_purpose TEXT NOT NULL,
     signature_file_path TEXT,
     qr_code_url TEXT NOT NULL,
+    manage_token_hash TEXT,
     original_hash TEXT NOT NULL,
     signed_hash TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'PROCESSING', 'SIGNED', 'REVOKED', 'FAILED')),
@@ -101,5 +102,7 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER update_documents_updated_at BEFORE UPDATE ON documents
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
--- Storage bucket (run manually in Supabase dashboard or via CLI)
--- INSERT INTO storage.buckets (id, name, public) VALUES ('documents', 'documents', false);
+-- Storage bucket
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('documents', 'documents', false)
+ON CONFLICT (id) DO NOTHING;
