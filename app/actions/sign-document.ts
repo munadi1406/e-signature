@@ -2,7 +2,7 @@
 
 import { v4 as uuidv4 } from "uuid";
 import QRCode from "qrcode";
-import { PDFDocument, rgb, StandardFonts, type PDFImage } from "pdf-lib";
+import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage } from "pdf-lib";
 import crypto from "crypto";
 import { docxToPdfDoc, loadPdf } from "@/lib/pdf";
 import { saveRecord, writeFile } from "@/lib/store";
@@ -256,63 +256,168 @@ export async function signDocument(formData: FormData): Promise<SignResult> {
           thickness: 0.5,
           color: rgb(0.2, 0.2, 0.2),
         });
+        const wrapLines = (
+          text: string,
+          f: PDFFont,
+          size: number,
+          maxWidth: number,
+          maxLines: number
+        ): string[] => {
+          const words = text.trim().split(/\s+/).filter(Boolean);
+          if (words.length === 0) return [];
+          const lines: string[] = [];
+          let current = words[0];
+
+          for (let i = 1; i < words.length; i++) {
+            const candidate = `${current} ${words[i]}`;
+            if (f.widthOfTextAtSize(candidate, size) <= maxWidth) {
+              current = candidate;
+            } else {
+              lines.push(current);
+              current = words[i];
+              if (lines.length === maxLines - 1) break;
+            }
+          }
+          if (lines.length < maxLines) {
+            // Append remaining words if we broke early, truncating with ellipsis if needed.
+            const consumed = lines.join(" ").split(/\s+/).filter(Boolean).length;
+            const remaining = words.slice(consumed).join(" ");
+            let last = remaining || current;
+            if (f.widthOfTextAtSize(last, size) > maxWidth) {
+              while (last.length > 1 && f.widthOfTextAtSize(`${last}...`, size) > maxWidth) {
+                last = last.slice(0, -1);
+              }
+              last = `${last}...`;
+            }
+            lines.push(last);
+          }
+          return lines;
+        };
+
         const nameSize = clampNum(boxH * 0.12, 6.5, 10.5);
         const posSize = clampNum(boxH * 0.095, 5.5, 8.5);
-        targetPage.drawText(signerName, {
-          x: detailX,
-          y: lineY - nameSize - 2,
-          size: nameSize,
-          font: fontBold,
-          color: rgb(0, 0, 0),
-          maxWidth: detailW,
-        });
-        if (signerPosition) {
-          targetPage.drawText(signerPosition, {
+        const nameLines = wrapLines(signerName, fontBold, nameSize, detailW, 2);
+        const posLines = signerPosition
+          ? wrapLines(signerPosition, font, posSize, detailW, 1)
+          : [];
+
+        let cursorY = lineY - nameSize - 2;
+        for (const line of nameLines) {
+          targetPage.drawText(line, {
             x: detailX,
-            y: lineY - nameSize - posSize - 4,
+            y: cursorY,
+            size: nameSize,
+            font: fontBold,
+            color: rgb(0, 0, 0),
+          });
+          cursorY -= nameSize + 2;
+        }
+        for (const line of posLines) {
+          targetPage.drawText(line, {
+            x: detailX,
+            y: cursorY,
             size: posSize,
             font,
             color: rgb(0.3, 0.3, 0.3),
-            maxWidth: detailW,
           });
+          cursorY -= posSize + 2;
         }
       } else {
-        const titleSize = clampNum(boxH * 0.13, 6.5, 10.5);
-        const subSize = clampNum(boxH * 0.105, 5.5, 8.5);
+        const wrapLines = (
+          text: string,
+          f: PDFFont,
+          size: number,
+          maxWidth: number,
+          maxLines: number
+        ): string[] => {
+          const words = text.trim().split(/\s+/).filter(Boolean);
+          if (words.length === 0) return [];
+          const lines: string[] = [];
+          let current = words[0];
+
+          for (let i = 1; i < words.length; i++) {
+            const candidate = `${current} ${words[i]}`;
+            if (f.widthOfTextAtSize(candidate, size) <= maxWidth) {
+              current = candidate;
+            } else {
+              lines.push(current);
+              current = words[i];
+              if (lines.length === maxLines - 1) break;
+            }
+          }
+          if (lines.length < maxLines) {
+            const consumed = lines.join(" ").split(/\s+/).filter(Boolean).length;
+            const remaining = words.slice(consumed).join(" ");
+            let last = remaining || current;
+            if (f.widthOfTextAtSize(last, size) > maxWidth) {
+              while (last.length > 1 && f.widthOfTextAtSize(`${last}...`, size) > maxWidth) {
+                last = last.slice(0, -1);
+              }
+              last = `${last}...`;
+            }
+            lines.push(last);
+          }
+          return lines;
+        };
+
+        const titleSize = clampNum(boxH * 0.125, 6.5, 10);
+        const subSize = clampNum(boxH * 0.10, 5.5, 8.5);
         const timeText = new Intl.DateTimeFormat("id-ID", {
           timeZone: "Asia/Makassar",
           dateStyle: "medium",
           timeStyle: "short",
         }).format(now);
 
-        const topY = boxY + boxH * 0.68;
-        targetPage.drawText(`Digitally signed by ${signerName}`, {
-          x: detailX,
-          y: topY,
-          size: titleSize,
-          font: fontBold,
-          color: rgb(0, 0, 0),
-          maxWidth: detailW,
-        });
-        targetPage.drawText(
+        const titleLines = wrapLines(`Digitally signed by ${signerName}`, fontBold, titleSize, detailW, 2);
+        const subLines = wrapLines(
           signerPosition ? `Jabatan: ${signerPosition}` : "Tanda tangan elektronik QR Sign",
-          {
+          font,
+          subSize,
+          detailW,
+          2
+        );
+        const timeLines = wrapLines(timeText, font, subSize, detailW, 1);
+
+        const titleLineH = titleSize + 2.5;
+        const subLineH = subSize + 2.5;
+        const totalTextH =
+          titleLines.length * titleLineH +
+          subLines.length * subLineH +
+          timeLines.length * subLineH;
+
+        let cursorY = boxY + (boxH + totalTextH) / 2 - titleSize;
+
+        for (const line of titleLines) {
+          targetPage.drawText(line, {
             x: detailX,
-            y: topY - titleSize - 4,
+            y: cursorY,
+            size: titleSize,
+            font: fontBold,
+            color: rgb(0, 0, 0),
+          });
+          cursorY -= titleLineH;
+        }
+        cursorY -= 1;
+        for (const line of subLines) {
+          targetPage.drawText(line, {
+            x: detailX,
+            y: cursorY,
             size: subSize,
             font,
             color: rgb(0.25, 0.25, 0.25),
-            maxWidth: detailW,
-          }
-        );
-        targetPage.drawText(timeText, {
-          x: detailX,
-          y: topY - titleSize - subSize - 8,
-          size: subSize,
-          font,
-          color: rgb(0.4, 0.4, 0.4),
-          maxWidth: detailW,
-        });
+          });
+          cursorY -= subLineH;
+        }
+        for (const line of timeLines) {
+          targetPage.drawText(line, {
+            x: detailX,
+            y: cursorY,
+            size: subSize,
+            font,
+            color: rgb(0.4, 0.4, 0.4),
+          });
+          cursorY -= subLineH;
+        }
       }
     }
 
