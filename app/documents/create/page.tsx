@@ -160,11 +160,22 @@ export default function CreateDocumentPage() {
 
   /** Download the signed PDF right after the wizard succeeds. */
   const downloadSignedPdf = async (res: SignResult) => {
-    if (!res.downloadUrl) return;
     try {
-      const dl = await fetch(res.downloadUrl);
-      if (!dl.ok) throw new Error(`HTTP ${dl.status}`);
-      const blob = await dl.blob();
+      let blob: Blob;
+      if (res.signedPdfBase64) {
+        const binary = atob(res.signedPdfBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        blob = new Blob([bytes], { type: "application/pdf" });
+      } else if (res.downloadUrl) {
+        const dl = await fetch(res.downloadUrl);
+        if (!dl.ok) throw new Error(`HTTP ${dl.status}`);
+        blob = await dl.blob();
+      } else {
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

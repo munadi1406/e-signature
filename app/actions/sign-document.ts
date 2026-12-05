@@ -17,6 +17,7 @@ export interface SignResult {
   documentId?: string;
   documentNumber?: string;
   downloadUrl?: string;
+  signedPdfBase64?: string;
   verifyUrl?: string;
   manageUrl?: string;
   signedAt?: string;
@@ -113,7 +114,13 @@ export async function signDocument(formData: FormData): Promise<SignResult> {
       parseInt(qrColor.slice(5, 7), 16) / 255
     );
 
-    const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const base =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "http://localhost:3000");
     const verifyUrl = `${base}/verify/${documentId}`;
     const qrPng = await QRCode.toBuffer(verifyUrl, {
       width: 240,
@@ -479,12 +486,17 @@ export async function signDocument(formData: FormData): Promise<SignResult> {
       documentId,
       documentNumber,
       downloadUrl: `/api/documents/${documentId}/download`,
+      signedPdfBase64: Buffer.from(signedBytes).toString("base64"),
       verifyUrl,
       manageUrl,
       signedAt,
     };
   } catch (err) {
     console.error("signDocument failed:", err);
-    return { success: false, error: "Gagal memproses dokumen. Silakan coba lagi." };
+    const detail = err instanceof Error ? err.message : "Unknown error";
+    return {
+      success: false,
+      error: `Gagal memproses dokumen: ${detail}`,
+    };
   }
 }
