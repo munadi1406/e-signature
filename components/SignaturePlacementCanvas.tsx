@@ -637,7 +637,7 @@ export function SignaturePlacementCanvas({
               onPointerMove={handleBoxPointerMove}
               onPointerUp={handleBoxPointerUp}
               onPointerCancel={handleBoxPointerUp}
-              className="absolute -bottom-1.5 -right-1.5 h-3.5 w-3.5 rounded-sm border border-white bg-blue-600 cursor-nwse-resize shadow"
+              className="absolute -bottom-1.5 -right-1.5 h-5 w-5 sm:h-3.5 sm:w-3.5 rounded-sm border border-white bg-blue-600 cursor-nwse-resize shadow"
             />
           </div>
         </div>

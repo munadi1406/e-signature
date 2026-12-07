@@ -247,35 +247,44 @@ export default function CreateDocumentPage() {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 py-8 px-4">
       <div className="max-w-3xl mx-auto">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">Buat Dokumen Baru</h1>
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl">Buat Dokumen Baru</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-2">Ikuti 5 langkah mudah untuk menandatangani dokumen Anda</p>
         </div>
 
         {/* Progress Steps */}
         <div className="mb-8">
-          <div className="flex items-center justify-between">
+          <p className="mb-3 text-center text-sm font-medium text-zinc-600 dark:text-zinc-400 sm:hidden">
+            Langkah {step} dari {steps.length} · {steps[step - 1].title}
+          </p>
+          <div className="flex items-start">
             {steps.map((s, i) => (
               <React.Fragment key={s.id}>
-                <div className="flex flex-col items-center">
+                <div className="flex w-14 shrink-0 flex-col items-center sm:w-auto">
                   <div
                     className={cn(
-                      "relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-medium transition-colors",
+                      "relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors sm:h-10 sm:w-10 sm:text-sm",
                       step >= s.id
                         ? "bg-black text-white dark:bg-white dark:text-black"
                         : "bg-zinc-200 text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400"
                     )}
                   >
-                    {step > s.id ? <CheckCircle className="h-5 w-5" /> : <s.icon className="h-5 w-5" />}
+                    {step > s.id ? (
+                      <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5" />
+                    ) : (
+                      <s.icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                    )}
                   </div>
-                  <span className="mt-1 text-xs text-center text-zinc-600 dark:text-zinc-400 max-w-[80px]">
+                  <span className="mt-1.5 hidden max-w-[90px] text-center text-xs text-zinc-600 dark:text-zinc-400 sm:block">
                     {s.title}
                   </span>
                 </div>
                 {i < steps.length - 1 && (
                   <div
                     className={cn(
-                      "absolute hidden h-0.5 w-full mx-5 -translate-y-1/2",
-                      step > i ? "bg-black dark:bg-white" : "bg-zinc-200 dark:bg-zinc-700"
+                      "mt-[15px] h-0.5 min-w-3 flex-1 rounded sm:mt-[19px]",
+                      step > i
+                        ? "bg-black dark:bg-white"
+                        : "bg-zinc-200 dark:bg-zinc-700"
                     )}
                   />
                 )}
@@ -472,12 +481,13 @@ export default function CreateDocumentPage() {
 
                   <div className="space-y-2">
                     <Label>Link Verifikasi (tujuan QR Code)</Label>
-                    <div className="flex gap-2">
-                      <Input readOnly value={result.verifyUrl ?? ""} className="font-mono text-xs" />
+                    <div className="flex min-w-0 gap-2">
+                      <Input readOnly value={result.verifyUrl ?? ""} className="min-w-0 flex-1 font-mono text-xs" />
                       <Button
                         type="button"
                         variant="outline"
                         size="icon"
+                        className="shrink-0"
                         aria-label="Salin link verifikasi"
                         onClick={() => copyText(result.verifyUrl ?? "", "verify")}
                       >
@@ -488,12 +498,13 @@ export default function CreateDocumentPage() {
 
                   <div className="space-y-2">
                     <Label>Link Pengelolaan (one-time)</Label>
-                    <div className="flex gap-2">
-                      <Input readOnly value={result.manageUrl ?? ""} className="font-mono text-xs" />
+                    <div className="flex min-w-0 gap-2">
+                      <Input readOnly value={result.manageUrl ?? ""} className="min-w-0 flex-1 font-mono text-xs" />
                       <Button
                         type="button"
                         variant="outline"
                         size="icon"
+                        className="shrink-0"
                         aria-label="Salin link pengelolaan"
                         onClick={() => copyText(result.manageUrl ?? "", "manage")}
                       >
@@ -538,7 +549,7 @@ export default function CreateDocumentPage() {
                   </div>
                   <div className="space-y-2">
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" className="h-4 w-4 rounded border-zinc-300 text-black focus:ring-black" required />
+                      <input type="checkbox" className="h-5 w-5 shrink-0 rounded border-zinc-300 text-black focus:ring-black" required />
                       <span className="text-sm">Saya menyetujui penandatanganan dokumen ini dan memahami bahwa dokumen tidak dapat diubah setelah ditandatangani.</span>
                     </label>
                   </div>
