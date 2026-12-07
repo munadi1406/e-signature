@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Reveal } from "@/components/landing/reveal";
-import { TiltCard } from "@/components/landing/tilt-card";
+import { QrPuzzle3D } from "@/components/landing/qr-puzzle-3d";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
@@ -123,23 +123,29 @@ async function getQrDataUrl(): Promise<string> {
   "use cache";
   const buf = await QRCode.toBuffer(`${APP_URL}/verify`, {
     margin: 1,
-    width: 512,
+    width: 256,
     color: { dark: "#0a0a0a", light: "#ffffff" },
   });
   return `data:image/png;base64,${buf.toString("base64")}`;
 }
 
-function MetaRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="truncate text-sm font-medium">{value}</p>
-    </div>
-  );
+async function getQrMatrix(): Promise<boolean[][]> {
+  "use cache";
+  const qr = QRCode.create(`${APP_URL}/verify`, { errorCorrectionLevel: "M" });
+  const size = qr.modules.size;
+  const matrix: boolean[][] = [];
+  for (let r = 0; r < size; r++) {
+    const row: boolean[] = [];
+    for (let c = 0; c < size; c++) {
+      row.push(Boolean(qr.modules.get(r, c)));
+    }
+    matrix.push(row);
+  }
+  return matrix;
 }
 
 export default async function Home() {
-  const qrUrl = await getQrDataUrl();
+  const [qrUrl, qrMatrix] = await Promise.all([getQrDataUrl(), getQrMatrix()]);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -233,52 +239,9 @@ export default async function Home() {
             </div>
           </Reveal>
 
-          {/* Preview hasil verifikasi */}
+          {/* Interactive 3D QR Puzzle */}
           <Reveal delay={150} className="mx-auto w-full max-w-sm">
-            <TiltCard>
-              <Card className="rounded-2xl border-border/60 shadow-lg shadow-zinc-950/5 dark:shadow-none">
-              <CardContent className="space-y-4 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    VALID
-                  </span>
-                  <span className="font-mono text-xs text-muted-foreground">
-                    QR-202612-0417
-                  </span>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="shrink-0 rounded-xl bg-white p-2.5 ring-1 ring-zinc-200">
-                    <img
-                      src={qrUrl}
-                      alt="QR code contoh menuju halaman verifikasi"
-                      className="h-28 w-28"
-                    />
-                  </div>
-                  <div className="flex-1 space-y-2.5">
-                    <MetaRow label="Penandatangan" value="Dewi Lestari" />
-                    <MetaRow label="Tanggal" value="7 Des 2026" />
-                    <MetaRow label="Tujuan" value="Pemberitahuan" />
-                  </div>
-                </div>
-                <div className="space-y-1.5 rounded-lg bg-zinc-50 p-3 ring-1 ring-zinc-100 dark:bg-zinc-900/40 dark:ring-zinc-800">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <Hash className="h-3 w-3" />
-                    Integritas SHA-256
-                  </div>
-                  <p className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                    9dc8ed57f2554ddf…4254ccfdd58d4ed
-                  </p>
-                  <p className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                    ed4a74b1d2805716…46c0a8eb9197b60
-                  </p>
-                </div>
-              </CardContent>
-              </Card>
-            </TiltCard>
-            <p className="mt-3 text-center text-xs text-muted-foreground">
-              Contoh pratinjau hasil verifikasi
-            </p>
+            <QrPuzzle3D matrix={qrMatrix} />
           </Reveal>
         </div>
       </section>
