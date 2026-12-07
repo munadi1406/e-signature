@@ -114,8 +114,10 @@ export async function saveRecord(record: DocumentRecord): Promise<void> {
   const supabase = getSupabaseAdmin();
   if (supabase) {
     const { error } = await supabase.from("documents").upsert(toDbRow(record));
-    if (!error) return;
-    console.warn("Supabase saveRecord failed, falling back to local store:", error.message);
+    if (error) {
+      throw new Error(`Supabase saveRecord gagal: ${error.message}`);
+    }
+    return;
   }
 
   await withLock(async () => {
@@ -182,8 +184,10 @@ export async function writeFile(
     const { error } = await supabase.storage
       .from(SUPABASE_BUCKET)
       .upload(`${id}/${name}`, data, { contentType, upsert: true });
-    if (!error) return;
-    console.warn("Supabase writeFile failed, falling back to local store:", error.message);
+    if (error) {
+      throw new Error(`Supabase storage upload gagal: ${error.message}`);
+    }
+    return;
   }
 
   const dir = path.join(FILES_DIR, id);
