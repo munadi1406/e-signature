@@ -60,11 +60,8 @@ export const metadata: Metadata = {
     images: ["/opengraph-image"],
   },
   icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon-16x16.png",
-    apple: "/apple-touch-icon.png",
+    icon: { rel: "icon", type: "image/svg+xml", url: "/favicon.svg" },
   },
-  manifest: "/site.webmanifest",
 };
 
 export const viewport: Viewport = {
