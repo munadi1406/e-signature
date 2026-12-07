@@ -29,9 +29,14 @@ const SUPABASE_BUCKET = "documents";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SHA256_RE = /^[0-9a-f]{64}$/i;
 
 export function isValidUuid(id: string): boolean {
   return UUID_RE.test(id);
+}
+
+export function isValidSha256(hash: string): boolean {
+  return SHA256_RE.test(hash);
 }
 
 function getSupabaseAdmin(): SupabaseClient | null {
@@ -153,6 +158,28 @@ export async function getRecord(id: string): Promise<DocumentRecord | null> {
 
   const records = await readAll();
   return records.find((r) => r.id === id) ?? null;
+}
+
+export async function getRecordBySignedHash(
+  hash: string
+): Promise<DocumentRecord | null> {
+  const normalized = hash.trim().toLowerCase();
+  if (!isValidSha256(normalized)) return null;
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("documents")
+      .select("*")
+      .eq("signed_hash", normalized)
+      .maybeSingle();
+    if (!error && data) return fromDbRow(data as Record<string, unknown>);
+  }
+
+  const records = await readAll();
+  return (
+    records.find((r) => r.signedHash.toLowerCase() === normalized) ?? null
+  );
 }
 
 export async function updateStatus(
