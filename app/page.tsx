@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Reveal } from "@/components/landing/reveal";
+import { TiltCard } from "@/components/landing/tilt-card";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
@@ -201,7 +203,7 @@ export default async function Home() {
       {/* Hero */}
       <section className="mx-auto w-full max-w-6xl px-4 pt-16 pb-20 sm:px-6 lg:pt-24">
         <div className="grid items-center gap-12 lg:grid-cols-2">
-          <div>
+          <Reveal>
             <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Tanda tangan elektronik · Verifikasi QR
@@ -229,11 +231,12 @@ export default async function Home() {
                 </Button>
               </Link>
             </div>
-          </div>
+          </Reveal>
 
           {/* Preview hasil verifikasi */}
-          <div className="mx-auto w-full max-w-sm">
-            <Card className="rounded-2xl border-border/60 shadow-sm">
+          <Reveal delay={150} className="mx-auto w-full max-w-sm">
+            <TiltCard>
+              <Card className="rounded-2xl border-border/60 shadow-lg shadow-zinc-950/5 dark:shadow-none">
               <CardContent className="space-y-4 p-5">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
@@ -253,7 +256,7 @@ export default async function Home() {
                     />
                   </div>
                   <div className="flex-1 space-y-2.5">
-                    <MetaRow label="Penandatangan" value="Fathullah Munadi" />
+                    <MetaRow label="Penandatangan" value="Dewi Lestari" />
                     <MetaRow label="Tanggal" value="7 Des 2026" />
                     <MetaRow label="Tujuan" value="Pemberitahuan" />
                   </div>
@@ -271,11 +274,12 @@ export default async function Home() {
                   </p>
                 </div>
               </CardContent>
-            </Card>
+              </Card>
+            </TiltCard>
             <p className="mt-3 text-center text-xs text-muted-foreground">
               Contoh pratinjau hasil verifikasi
             </p>
-          </div>
+          </Reveal>
         </div>
       </section>
 
@@ -285,18 +289,24 @@ export default async function Home() {
         className="scroll-mt-20 border-t border-border/60 bg-muted/40 dark:bg-muted/20"
       >
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Dari unggah sampai terverifikasi
-            </h2>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
-              Lima langkah tanpa akun. Di sisi penerima, cukup memindai QR
-              code untuk memeriksa status dan integritas dokumen.
-            </p>
-          </div>
+          <Reveal>
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Dari unggah sampai terverifikasi
+              </h2>
+              <p className="mt-3 leading-relaxed text-muted-foreground">
+                Lima langkah tanpa akun. Di sisi penerima, cukup memindai QR
+                code untuk memeriksa status dan integritas dokumen.
+              </p>
+            </div>
+          </Reveal>
           <div className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
             {STEPS.map((s, i) => (
-              <div key={s.title} className="border-t border-border pt-5">
+              <Reveal
+                key={s.title}
+                delay={i * 80}
+                className="border-t border-border pt-5"
+              >
                 <span className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
                   {String(i + 1).padStart(2, "0")}
                 </span>
@@ -304,7 +314,7 @@ export default async function Home() {
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                   {s.desc}
                 </p>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -313,15 +323,18 @@ export default async function Home() {
       {/* Fitur */}
       <section id="fitur" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Dibuat untuk dokumen yang beredar
-            </h2>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
-              QR code bukan tempelan dekoratif; ia adalah gerbang verifikasi
-              yang menunjukkan status dan bukti hash.
-            </p>
-          </div>
+          <Reveal>
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Dibuat untuk dokumen yang beredar
+              </h2>
+              <p className="mt-3 leading-relaxed text-muted-foreground">
+                QR code bukan tempelan dekoratif; ia adalah gerbang verifikasi
+                yang menunjukkan status dan bukti hash.
+              </p>
+            </div>
+          </Reveal>
+          <Reveal delay={120}>
           <div className="mt-12 grid gap-4 lg:grid-cols-6">
             {/* QR + link permanen */}
             <div className="rounded-2xl bg-zinc-950 p-6 text-zinc-50 dark:ring-1 dark:ring-zinc-800 lg:col-span-3">
@@ -407,6 +420,7 @@ export default async function Home() {
               </p>
             </div>
           </div>
+          </Reveal>
         </div>
       </section>
 
@@ -416,7 +430,7 @@ export default async function Home() {
         className="scroll-mt-20 border-t border-border/60 bg-muted/40 dark:bg-muted/20"
       >
         <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2">
-          <div>
+          <Reveal>
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
               Keamanan di setiap level
             </h2>
@@ -425,7 +439,8 @@ export default async function Home() {
               diretas. Kepercayaan QR Sign dibangun dari kriptografi yang
               bisa dicek ulang oleh siapa pun.
             </p>
-          </div>
+          </Reveal>
+          <Reveal delay={120}>
           <div className="divide-y divide-border">
             <div className="flex gap-4 py-5 first:pt-0 last:pb-0">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -465,26 +480,31 @@ export default async function Home() {
               </div>
             </div>
           </div>
+          </Reveal>
         </div>
       </section>
 
       {/* FAQ */}
       <section id="faq" className="scroll-mt-20">
         <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Pertanyaan umum
-          </h2>
+          <Reveal>
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              Pertanyaan umum
+            </h2>
+          </Reveal>
           <div className="mt-8 border-y border-border divide-y divide-border">
-            {FAQS.map((f) => (
-              <details key={f.q} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  {f.a}
-                </p>
-              </details>
+            {FAQS.map((f, i) => (
+              <Reveal key={f.q} delay={i * 60}>
+                <details className="group py-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    {f.a}
+                  </p>
+                </details>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -492,7 +512,7 @@ export default async function Home() {
 
       {/* CTA akhir */}
       <section className="bg-zinc-950">
-        <div className="mx-auto max-w-6xl px-4 py-20 text-center sm:px-6">
+        <Reveal className="mx-auto max-w-6xl px-4 py-20 text-center sm:px-6">
           <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Siap untuk dokumen berikutnya?
           </h2>
@@ -508,7 +528,7 @@ export default async function Home() {
               <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>
           </Link>
-        </div>
+        </Reveal>
       </section>
 
       {/* Footer */}
