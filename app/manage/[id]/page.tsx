@@ -36,9 +36,18 @@ async function ManageContent({ params, searchParams }: Props) {
   const record = await getRecord(id);
   if (!record) notFound();
 
+  const tokenHash =
+    token.length > 0
+      ? crypto.createHash("sha256").update(token).digest("hex")
+      : "";
+  const expected = record.manageTokenHash || "";
   const tokenValid =
-    token.length > 0 &&
-    crypto.createHash("sha256").update(token).digest("hex") === record.manageTokenHash;
+    tokenHash.length > 0 &&
+    expected.length === tokenHash.length &&
+    crypto.timingSafeEqual(
+      Buffer.from(tokenHash, "utf8"),
+      Buffer.from(expected, "utf8")
+    );
 
   return (
     <ManagePanel

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRecord } from "@/lib/store";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import type { PublicDocument } from "@/lib/types";
 
 /**
@@ -10,9 +11,16 @@ import type { PublicDocument } from "@/lib/types";
  * (NOT_FOUND is returned as a 404 when the id does not exist.)
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const rl = checkRateLimit(request, {
+    prefix: "verify",
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) return rateLimitResponse(rl);
+
   const { id } = await params;
   const record = await getRecord(id);
 

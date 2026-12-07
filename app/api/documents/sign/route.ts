@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { signDocument } from "@/app/actions/sign-document";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit(request, {
+    prefix: "sign",
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) return rateLimitResponse(rl);
+
   try {
     const formData = await request.formData();
     const result = await signDocument(formData);

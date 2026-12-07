@@ -10,6 +10,51 @@ import type { DocumentRecord } from "@/lib/types";
 
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MAX_SIG_BYTES = 1 * 1024 * 1024;
+
+function isPdfMagic(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 && // %
+    bytes[1] === 0x50 && // P
+    bytes[2] === 0x44 && // D
+    bytes[3] === 0x46 && // F
+    bytes[4] === 0x2d    // -
+  );
+}
+
+function isZipMagic(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 4 &&
+    bytes[0] === 0x50 && // P
+    bytes[1] === 0x4b && // K
+    bytes[2] === 0x03 &&
+    bytes[3] === 0x04
+  );
+}
+
+function isPngMagic(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  );
+}
+
+function isJpegMagic(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  );
+}
 
 export interface SignResult {
   success: boolean;
@@ -54,6 +99,9 @@ export async function signDocument(formData: FormData): Promise<SignResult> {
   if (file.size > 20 * 1024 * 1024) {
     return { success: false, error: "Ukuran file maksimal 20 MB." };
   }
+  if (signatureFile && signatureFile.size > MAX_SIG_BYTES) {
+    return { success: false, error: "Ukuran gambar tanda tangan maksimal 1 MB." };
+  }
 
   const documentId = uuidv4();
   const now = new Date();
@@ -69,13 +117,22 @@ export async function signDocument(formData: FormData): Promise<SignResult> {
     let pdfDoc: PDFDocument;
     const isDocx =
       file.type === DOCX_MIME || file.name.toLowerCase().endsWith(".docx");
+    const isPdf =
+      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
     if (isDocx) {
+      if (!isZipMagic(originalBytes)) {
+        return { success: false, error: "File DOCX tidak valid atau rusak." };
+      }
       const arrayBuffer = originalBytes.buffer.slice(
         originalBytes.byteOffset,
         originalBytes.byteOffset + originalBytes.byteLength
       ) as ArrayBuffer;
       pdfDoc = await docxToPdfDoc(arrayBuffer);
-    } else if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+    } else if (isPdf) {
+      if (!isPdfMagic(originalBytes)) {
+        return { success: false, error: "File PDF tidak valid atau rusak." };
+      }
       pdfDoc = await loadPdf(originalBytes);
     } else {
       return {
@@ -84,16 +141,20 @@ export async function signDocument(formData: FormData): Promise<SignResult> {
       };
     }
 
-    // Optional signature image.
+    // Optional signature image (validated via magic bytes).
     let signature: PDFImage | null = null;
     if (signatureFile && signatureFile.size > 0) {
       const sigBytes = new Uint8Array(await signatureFile.arrayBuffer());
-      const isPng =
-        signatureFile.type === "image/png" ||
-        signatureFile.name.toLowerCase().endsWith(".png");
-      signature = isPng
-        ? await pdfDoc.embedPng(sigBytes)
-        : await pdfDoc.embedJpg(sigBytes);
+      if (isPngMagic(sigBytes)) {
+        signature = await pdfDoc.embedPng(sigBytes);
+      } else if (isJpegMagic(sigBytes)) {
+        signature = await pdfDoc.embedJpg(sigBytes);
+      } else {
+        return {
+          success: false,
+          error: "Gambar tanda tangan harus berupa file PNG atau JPG yang valid.",
+        };
+      }
     }
 
     // QR code → transparent PNG buffer with optional custom color & high ECC for center initials.
@@ -452,12 +513,8 @@ export async function signDocument(formData: FormData): Promise<SignResult> {
     const manageTokenHash = crypto.createHash("sha256").update(manageToken).digest("hex");
     const manageUrl = `${base}/manage/${documentId}?token=${manageToken}`;
 
-    // Persist files + record.
-    await writeFile(documentId, "original", originalBytes);
+    // Persist only the final signed PDF + metadata (original & signature image are not retained per PRD).
     await writeFile(documentId, "signed.pdf", signedBytes);
-    if (signatureFile && signatureFile.size > 0) {
-      await writeFile(documentId, "signature", new Uint8Array(await signatureFile.arrayBuffer()));
-    }
 
     const record: DocumentRecord = {
       id: documentId,

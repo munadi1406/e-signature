@@ -27,6 +27,13 @@ const FILES_DIR = path.join(DATA_DIR, "files");
 
 const SUPABASE_BUCKET = "documents";
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidUuid(id: string): boolean {
+  return UUID_RE.test(id);
+}
+
 function getSupabaseAdmin(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -111,6 +118,9 @@ async function writeAll(records: DocumentRecord[]): Promise<void> {
 }
 
 export async function saveRecord(record: DocumentRecord): Promise<void> {
+  if (!isValidUuid(record.id)) {
+    throw new Error("ID dokumen tidak valid.");
+  }
   const supabase = getSupabaseAdmin();
   if (supabase) {
     const { error } = await supabase.from("documents").upsert(toDbRow(record));
@@ -130,6 +140,7 @@ export async function saveRecord(record: DocumentRecord): Promise<void> {
 }
 
 export async function getRecord(id: string): Promise<DocumentRecord | null> {
+  if (!isValidUuid(id)) return null;
   const supabase = getSupabaseAdmin();
   if (supabase) {
     const { data, error } = await supabase
@@ -148,6 +159,7 @@ export async function updateStatus(
   id: string,
   status: DocStatus
 ): Promise<DocumentRecord | null> {
+  if (!isValidUuid(id)) return null;
   const supabase = getSupabaseAdmin();
   if (supabase) {
     const { data, error } = await supabase
@@ -176,14 +188,18 @@ export async function writeFile(
   name: string,
   data: Uint8Array
 ): Promise<void> {
+  if (!isValidUuid(id)) {
+    throw new Error("ID dokumen tidak valid.");
+  }
+  const safeName = path.basename(name);
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    const contentType = name.endsWith(".pdf")
+    const contentType = safeName.endsWith(".pdf")
       ? "application/pdf"
       : "application/octet-stream";
     const { error } = await supabase.storage
       .from(SUPABASE_BUCKET)
-      .upload(`${id}/${name}`, data, { contentType, upsert: true });
+      .upload(`${id}/${safeName}`, data, { contentType, upsert: true });
     if (error) {
       throw new Error(`Supabase storage upload gagal: ${error.message}`);
     }
@@ -192,25 +208,27 @@ export async function writeFile(
 
   const dir = path.join(FILES_DIR, id);
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, name), data);
+  await fs.writeFile(path.join(dir, safeName), data);
 }
 
 export async function readFile(
   id: string,
   name: string
 ): Promise<Uint8Array | null> {
+  if (!isValidUuid(id)) return null;
+  const safeName = path.basename(name);
   const supabase = getSupabaseAdmin();
   if (supabase) {
     const { data, error } = await supabase.storage
       .from(SUPABASE_BUCKET)
-      .download(`${id}/${name}`);
+      .download(`${id}/${safeName}`);
     if (!error && data) {
       return new Uint8Array(await data.arrayBuffer());
     }
   }
 
   try {
-    return await fs.readFile(path.join(FILES_DIR, id, name));
+    return await fs.readFile(path.join(FILES_DIR, id, safeName));
   } catch {
     return null;
   }

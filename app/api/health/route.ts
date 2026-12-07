@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-export async function GET() {
+export async function GET(request: Request) {
+  if (process.env.NODE_ENV === "production") {
+    const secret = process.env.HEALTH_SECRET;
+    const provided = request.headers.get("x-health-secret");
+    if (!secret || provided !== secret) {
+      return NextResponse.json({ status: "ok" });
+    }
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const isServerless = Boolean(

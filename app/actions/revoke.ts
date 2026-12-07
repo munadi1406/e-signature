@@ -25,7 +25,14 @@ export async function revokeDocument(
     return { success: false, error: "Token pengelolaan tidak valid." };
   }
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-  if (tokenHash !== record.manageTokenHash) {
+  const expected = record.manageTokenHash || "";
+  const valid =
+    expected.length === tokenHash.length &&
+    crypto.timingSafeEqual(
+      Buffer.from(tokenHash, "utf8"),
+      Buffer.from(expected, "utf8")
+    );
+  if (!valid) {
     return { success: false, error: "Token pengelolaan tidak valid atau sudah kedaluwarsa." };
   }
   if (record.status === "REVOKED") {
